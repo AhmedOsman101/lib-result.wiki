@@ -32,8 +32,8 @@ if (asyncResult.isOk()) {
 import { Ok } from "lib-result";
 
 const result = Ok(5)
-  .map((x) => x * 2) // Ok(10)
-  .pipe((x) => Ok(x.toString())); // Ok("10")
+  .map(x => x * 2) // Ok(10)
+  .pipe(x => Ok(x.toString())); // Ok("10")
 
 if (result.isOk()) {
   console.log(result.ok); // "10"
