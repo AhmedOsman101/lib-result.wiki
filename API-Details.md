@@ -4,6 +4,108 @@ This page provides detailed documentation and example usage for every function a
 
 ---
 
+## Types
+
+This section details the TypeScript types used throughout `lib-result`, distinguishing between types that are part of the public API and those used internally.
+
+### Public Types
+
+These types are exposed and intended for direct use when consuming the library.
+
+#### Result
+
+**Signature:**
+
+```typescript
+type Result<T, E extends Error = Error> = OkState<T, E> | ErrorState<E, T>;
+```
+
+The core type representing either a successful `Ok` state with a value `T` or an `Error` state with an error `E`. It's a discriminated union of `OkState` and `ErrorState`.
+
+### Internal Types
+
+These types are used internally by the library's implementation and are not directly exported for public consumption. While they are part of the type definitions, you generally won't need to interact with them directly.
+
+#### ResultMethods
+
+**Signature:**
+
+```typescript
+interface ResultMethods<T, E extends Error> {
+  isOk(): this is OkState<T, E>;
+  isError(): this is ErrorState<E, T>;
+  unwrap(): T;
+  map<U>(fn: (value: T) => U): Result<U, E>;
+  pipe<U>(fn: (value: T) => Result<U, E>): Result<U, E>;
+}
+```
+
+Defines methods for a `Result` type, providing type-safe operations for checking and extracting values.
+These methods are part of both `OkState` and `ErrorState`.
+
+#### OkState
+
+**Signature:**
+
+```typescript
+interface OkState<T, E extends Error = Error> extends ResultMethods<T, E> {
+  ok: T;
+  error: undefined;
+}
+```
+
+Represents the successful state of a `Result` containing a value and no error (`undefined`).
+It includes all methods defined in `ResultMethods`.
+
+#### ErrorState
+
+**Signature:**
+
+```typescript
+interface ErrorState<E extends Error, T> extends ResultMethods<T, E> {
+  ok: undefined;
+  error: E;
+}
+```
+
+Represents the error state of a `Result` containing an error of type `E` and no value (`undefined`).
+It includes all methods defined in `ResultMethods`.
+
+##### CustomErrorProps
+
+**Signature:**
+
+```typescript
+interface CustomErrorProps {
+  [key: string]: any;
+}
+```
+
+An interface defining additional properties that can be attached to a `CustomError` allowing for flexible error metadata.
+Used by `ErrFromObject` and `createCustomError` functions.
+
+#### CustomError
+
+**Signature:**
+
+```typescript
+type CustomError = Error & CustomErrorProps;
+```
+
+Represents a custom error type that extends the built-in `Error` object with additional properties defined in `CustomErrorProps`.
+
+#### Callback
+
+**Signature:**
+
+```typescript
+type Callback<Args extends unknown[], T> = (...args: Args) => T;
+```
+
+An internal generic utility type used to represent callbacks with arguments and a return type.
+
+---
+
 ## Functions
 
 ### Ok
@@ -47,10 +149,7 @@ console.log(result.error.message); // "Something went wrong"
 
 // Usage with a custom error
 class ApiError extends Error {
-  constructor(
-    message: string,
-    public statusCode: number
-  ) {
+  constructor(message: string, public statusCode: number) {
     super(message);
   }
 }
@@ -152,6 +251,68 @@ const result = await wrapAsync(() =>
 );
 if (result.isOk()) {
   console.log(result.ok.status); // 200
+}
+```
+
+---
+
+### wrapThrowable
+
+**Signature:**
+
+```typescript
+wrapThrowable<Args extends unknown[], T>(
+  callback: Callback<Args, T>
+): Callback<Args, Result<T, Error>>
+```
+
+Wraps a function that might throw errors into a function that returns a Result type. This is useful for converting existing functions that throw errors into functions that return Result types.
+
+**Example:**
+
+```typescript
+import { wrapThrowable } from "lib-result";
+
+function divide(a: number, b: number): number {
+  if (b === 0) throw new Error("Division by zero");
+  return a / b;
+}
+
+const safeDivide = wrapThrowable(divide);
+const result = safeDivide(10, 2); // { ok: 5, error: undefined }
+const errorResult = safeDivide(10, 0); // { ok: undefined, error: Error("Division by zero") }
+```
+
+---
+
+### wrapAsyncThrowable
+
+**Signature:**
+
+```typescript
+wrapAsyncThrowable<Args extends unknown[], T>(
+  callback: Callback<Args, Promise<T>>
+): Callback<Args, Promise<Result<T, Error>>>
+```
+
+Wraps an async function that might throw errors into a function that returns a Promise of Result type. This is useful for converting existing async functions that throw errors into functions that return Result types.
+
+**Example:**
+
+```typescript
+import { wrapAsyncThrowable } from "lib-result";
+
+const fetchJson = wrapAsyncThrowable(async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch");
+  return res.json();
+});
+
+const result = await fetchJson("https://example.com/data.json");
+if (result.isOk()) {
+  console.log(result.ok);
+} else {
+  console.error(result.error.message); // "Failed to fetch"
 }
 ```
 
@@ -304,12 +465,12 @@ Transforms the `Ok` value if present, preserving errors.
 **Example:**
 
 ```typescript
-const result = Ok(5).map(x => x * 2);
+const result = Ok(5).map((x) => x * 2);
 console.log(result.ok); // 10
 
 const failedResult = Ok(5)
-  .map(x => `value is ${x}`)
-  .map(x => JSON.parse(x));
+  .map((x) => `value is ${x}`)
+  .map((x) => JSON.parse(x));
 console.log(result.isError()); // true
 ```
 
@@ -329,12 +490,12 @@ Chains a transformation that returns a new `Result`, short-circuiting on errors.
 
 ```typescript
 const result = Ok(5)
-  .pipe(x => Ok(x * 2))
-  .pipe(x => Ok(x.toString()));
+  .pipe((x) => Ok(x * 2))
+  .pipe((x) => Ok(x.toString()));
 console.log(result.ok); // "10"
 
 const failedResult = Ok(5)
-  .pipe(x => Ok(`value is ${x}`)) // successfully transformed to Result<string, Error>
-  .pipe(x => Ok(JSON.parse(x))); // JSON.parse would throw an error failing the pipe
+  .pipe((x) => Ok(`value is ${x}`)) // successfully transformed to Result<string, Error>
+  .pipe((x) => Ok(JSON.parse(x))); // JSON.parse would throw an error failing the pipe
 console.log(failedResult.isError()); // true
 ```
