@@ -149,7 +149,10 @@ console.log(result.error.message); // "Something went wrong"
 
 // Usage with a custom error
 class ApiError extends Error {
-  constructor(message: string, public statusCode: number) {
+  constructor(
+    message: string,
+    public statusCode: number
+  ) {
     super(message);
   }
 }
@@ -465,12 +468,12 @@ Transforms the `Ok` value if present, preserving errors.
 **Example:**
 
 ```typescript
-const result = Ok(5).map((x) => x * 2);
+const result = Ok(5).map(x => x * 2);
 console.log(result.ok); // 10
 
 const failedResult = Ok(5)
-  .map((x) => `value is ${x}`)
-  .map((x) => JSON.parse(x));
+  .map(x => `value is ${x}`)
+  .map(x => JSON.parse(x));
 console.log(result.isError()); // true
 ```
 
@@ -490,12 +493,12 @@ Chains a transformation that returns a new `Result`, short-circuiting on errors.
 
 ```typescript
 const result = Ok(5)
-  .pipe((x) => Ok(x * 2))
-  .pipe((x) => Ok(x.toString()));
+  .pipe(x => Ok(x * 2))
+  .pipe(x => Ok(x.toString()));
 console.log(result.ok); // "10"
 
 const failedResult = Ok(5)
-  .pipe((x) => Ok(`value is ${x}`)) // successfully transformed to Result<string, Error>
-  .pipe((x) => Ok(JSON.parse(x))); // JSON.parse would throw an error failing the pipe
+  .pipe(x => Ok(`value is ${x}`)) // successfully transformed to Result<string, Error>
+  .pipe(x => Ok(JSON.parse(x))); // JSON.parse would throw an error failing the pipe
 console.log(failedResult.isError()); // true
 ```
