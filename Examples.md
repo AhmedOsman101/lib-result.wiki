@@ -1,10 +1,10 @@
 # Examples
 
-This page demonstrates advanced usage patterns for `lib-result` in both TypeScript and JavaScript.
+This page demonstrates some usage patterns for `lib-result` in both TypeScript and JavaScript.
 
 ## Synchronous Error Handling
 
-```typescript
+```javascript
 import { wrap } from "lib-result";
 
 const result = wrap(() => JSON.parse("{ invalid json }"));
@@ -15,7 +15,7 @@ if (result.isError()) {
 
 ## Asynchronous Error Handling
 
-```typescript
+```javascript
 import { wrapAsync } from "lib-result";
 
 const asyncResult = await wrapAsync(() =>
@@ -28,7 +28,7 @@ if (asyncResult.isOk()) {
 
 ## Mapping and Chaining
 
-```typescript
+```javascript
 import { Ok } from "lib-result";
 
 const result = Ok(5)
@@ -66,4 +66,5 @@ if (res.isError()) {
 
 ## More
 
-- Explore the test files for real-world scenarios: [TypeScript](../tests/result.test.ts), [JavaScript](../tests/result.test.js).
+- Explore the test files for real-world scenarios.
+- Explore the [API-Details page](API-Details) for detailed information.
