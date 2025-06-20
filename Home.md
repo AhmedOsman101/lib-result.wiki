@@ -16,6 +16,7 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 - [Installation](./Installation.md)
 - [Basic Usage](./Basic-Usage.md)
 - [API Reference](./API-Reference.md)
+- [API Details](./API-Details.md)
 - [Examples](./Examples.md)
 - [FAQ](./FAQ.md)
 
