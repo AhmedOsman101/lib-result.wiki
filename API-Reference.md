@@ -24,4 +24,4 @@
 
 ---
 
-For detailed type signatures and more, see the [API Details](API-Details.md).
+For detailed type signatures and more, see the [[API-Details]].

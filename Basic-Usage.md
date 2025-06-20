@@ -48,5 +48,5 @@ if (result.isOk()) {
 
 ## More Examples
 
-- See [Examples](./Examples.md) for advanced usage, including async, mapping, and chaining.
-- For more, check the test files ([TypeScript](../tests/result.test.ts), [JavaScript](../tests/result.test.js)).
+- See [[Examples]] for more usage examples, including async, mapping, and chaining.
+- Explore the [[API-Details]] for detailed information.

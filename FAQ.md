@@ -32,9 +32,9 @@ Yes. Use the method-based API: `result.isOk()`, `result.isError()`, `result.unwr
 
 ## Where can I find more examples?
 
-- See the [Basic Usage](./Basic-Usage.md)
-- See [Examples](./Examples.md) for advanced usage, including async, mapping, and chaining.
-- Check the test files: [TypeScript](../tests/result.test.ts), [JavaScript](../tests/result.test.js)
+- See the [[Basic-Usage]]
+- See [[Examples]] for advanced usage, including async, mapping, and chaining.
+- Explore the test files for real-world scenarios.
 
 ## Is this library production-ready?
 

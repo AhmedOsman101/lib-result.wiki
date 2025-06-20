@@ -67,4 +67,4 @@ if (res.isError()) {
 ## More
 
 - Explore the test files for real-world scenarios.
-- Explore the [API-Details page](API-Details) for detailed information.
+- Explore the [[API-Details]] for detailed information.
