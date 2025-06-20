@@ -20,6 +20,8 @@ type Result<T, E extends Error = Error> = OkState<T, E> | ErrorState<E, T>;
 
 The core type representing either a successful `Ok` state with a value `T` or an `Error` state with an error `E`. It's a discriminated union of `OkState` and `ErrorState`.
 
+---
+
 ### Internal Types
 
 These types are used internally by the library's implementation and are not directly exported for public consumption. While they are part of the type definitions, you generally won't need to interact with them directly.
@@ -41,6 +43,8 @@ interface ResultMethods<T, E extends Error> {
 Defines methods for a `Result` type, providing type-safe operations for checking and extracting values.
 These methods are part of both `OkState` and `ErrorState`.
 
+---
+
 #### OkState
 
 **Signature:**
@@ -54,6 +58,8 @@ interface OkState<T, E extends Error = Error> extends ResultMethods<T, E> {
 
 Represents the successful state of a `Result` containing a value and no error (`undefined`).
 It includes all methods defined in `ResultMethods`.
+
+---
 
 #### ErrorState
 
@@ -69,7 +75,9 @@ interface ErrorState<E extends Error, T> extends ResultMethods<T, E> {
 Represents the error state of a `Result` containing an error of type `E` and no value (`undefined`).
 It includes all methods defined in `ResultMethods`.
 
-##### CustomErrorProps
+---
+
+#### CustomErrorProps
 
 **Signature:**
 
@@ -82,6 +90,8 @@ type CustomErrorProps<T extends OptionalKeyValue> =
 ```
 
 Defines the shape of properties that can be added to a custom error. When `T` is `undefined`, resolves to `never`. Otherwise, it combines `T` with optional standard error properties like `message` and `cause` if they are not already present in `T`.
+
+---
 
 #### CustomError
 
