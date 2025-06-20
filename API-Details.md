@@ -76,23 +76,24 @@ It includes all methods defined in `ResultMethods`.
 **Signature:**
 
 ```typescript
-interface CustomErrorProps {
-  [key: string]: any;
-}
+type CustomErrorProps<T extends OptionalKeyValue> = T extends undefined
+  ? never
+  : T &
+      (T extends { message: string } ? {} : { message?: string }) &
+      (T extends { cause: any } ? {} : { cause?: unknown });
 ```
 
-An interface defining additional properties that can be attached to a `CustomError` allowing for flexible error metadata.
-Used by `ErrFromObject` and `createCustomError` functions.
+Defines the shape of properties that can be added to a custom error. When `T` is `undefined`, resolves to `never`. Otherwise, it combines `T` with optional standard error properties like `message` and `cause` if they are not already present in `T`.
 
 #### CustomError
 
 **Signature:**
 
 ```typescript
-type CustomError = Error & CustomErrorProps;
+type CustomError<T extends OptionalKeyValue = undefined> = T extends undefined ? Error : Error & CustomErrorProps<T>;
 ```
 
-Represents a custom error type that extends the built-in `Error` object with additional properties defined in `CustomErrorProps`.
+Represents a custom error type that extends the built-in `Error` object with additional properties defined in `CustomErrorProps<T>`. It is a conditional type that resolves to a standard `Error` if no additional properties are specified.
 
 #### Callback
 
@@ -192,19 +193,22 @@ try {
 **Signature:**
 
 ```typescript
-ErrFromObject<T>(props: CustomErrorProps, message?: string): ErrorState<CustomError, T>
+export function ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(
+  props: CustomErrorProps<P>
+): ErrorState<CustomError<P>, T>
 ```
 
-Creates an `ErrorState` result with a custom error object and message.
+Creates a failure `Result` in the `Error` state with a custom error object containing additional properties.
 
 **Example:**
 
 ```typescript
 import { ErrFromObject } from "lib-result";
-const err = ErrFromObject<number>(
-  { code: 404, info: "Not Found" },
-  "Custom error"
-);
+const err = ErrFromObject<number, { code: number; info: string }>({
+  message: "Custom error",
+  code: 404,
+  info: "Not Found",
+});
 console.log(err.isError()); // true
 console.log(err.error.code); // 404
 console.log(err.error.info); // "Not Found"
@@ -218,18 +222,23 @@ console.log(err.error.message); // "Custom error"
 **Signature:**
 
 ```typescript
-wrap<T, E extends Error = Error>(callback: () => T): Result<T, E>
+export function wrap<T>(callback: () => T): Result<T, CustomError>
 ```
 
-Wraps a synchronous function, returning an `Ok` result for the return value or an `ErrorState` result for thrown errors.
+Wraps a synchronous function, capturing its return value as an `Ok` result or any thrown error as an `Error` result.
 
 **Example:**
 
 ```typescript
 import { wrap } from "lib-result";
-const result = wrap(() => JSON.parse("{ invalid json }"));
-if (result.isError()) {
-  console.error(result.error.message); // Unexpected token ...
+const result = wrap(() => JSON.parse('{ "key": "value" }')); // Successful parse
+if (result.isOk()) {
+  console.log(result.ok); // { key: "value" }
+}
+
+const errorResult = wrap(() => JSON.parse("{ invalid json }")); // Invalid JSON
+if (errorResult.isError()) {
+  console.error(errorResult.error.message); // SyntaxError: Unexpected token ...
 }
 ```
 
@@ -240,20 +249,28 @@ if (result.isError()) {
 **Signature:**
 
 ```typescript
-wrapAsync<T, E extends Error = Error>(callback: () => Promise<T>): Promise<Result<T, E>>
+export async function wrapAsync<T>(
+  callback: () => Promise<T>
+): Promise<Result<T, CustomError>>
 ```
 
-Wraps an asynchronous function, returning a `Promise` resolving to an `Ok` result for resolved values or an `ErrorState` result for rejected errors.
+Wraps an asynchronous function, capturing its resolved value as an `Ok` result or any rejected error as an `Error` result.
 
 **Example:**
 
 ```typescript
 import { wrapAsync } from "lib-result";
-const result = await wrapAsync(() =>
-  fetch("https://jsonplaceholder.typicode.com/users/1")
-);
+
+// Successful fetch
+const result = await wrapAsync(fetch("https://jsonplaceholder.typicode.com/users/1"));
 if (result.isOk()) {
-  console.log(result.ok.status); // 200
+  console.log(result.ok.ok); // true
+}
+
+// Failed fetch (e.g., network error or invalid URL)
+const errorResult = await wrapAsync(fetch("invalid-url"));
+if (errorResult.isError()) {
+  console.error(errorResult.error.message); // Error message
 }
 ```
 
@@ -264,9 +281,9 @@ if (result.isOk()) {
 **Signature:**
 
 ```typescript
-wrapThrowable<Args extends unknown[], T>(
+export function wrapThrowable<T, Args extends unknown[] = []>(
   callback: Callback<Args, T>
-): Callback<Args, Result<T, Error>>
+): Callback<Args, Result<T, CustomError>>
 ```
 
 Wraps a function that might throw errors into a function that returns a Result type. This is useful for converting existing functions that throw errors into functions that return Result types.
@@ -282,8 +299,16 @@ function divide(a: number, b: number): number {
 }
 
 const safeDivide = wrapThrowable(divide);
-const result = safeDivide(10, 2); // { ok: 5, error: undefined }
-const errorResult = safeDivide(10, 0); // { ok: undefined, error: Error("Division by zero") }
+
+const result = safeDivide(10, 2); // Returns Ok({ ok: 5, error: undefined })
+if (result.isOk()) {
+  console.log(result.ok); // 5
+}
+
+const errorResult = safeDivide(10, 0); // Returns Err({ ok: undefined, error: Error("Division by zero") })
+if (errorResult.isError()) {
+  console.error(errorResult.error.message); // "Division by zero"
+}
 ```
 
 ---
@@ -293,9 +318,9 @@ const errorResult = safeDivide(10, 0); // { ok: undefined, error: Error("Divisio
 **Signature:**
 
 ```typescript
-wrapAsyncThrowable<Args extends unknown[], T>(
+export function wrapAsyncThrowable<T, Args extends unknown[] = []>(
   callback: Callback<Args, Promise<T>>
-): Callback<Args, Promise<Result<T, Error>>>
+): Callback<Args, Promise<Result<T, CustomError>>>
 ```
 
 Wraps an async function that might throw errors into a function that returns a Promise of Result type. This is useful for converting existing async functions that throw errors into functions that return Result types.
@@ -311,76 +336,17 @@ const fetchJson = wrapAsyncThrowable(async (url: string) => {
   return res.json();
 });
 
-const result = await fetchJson("https://example.com/data.json");
+const result = await fetchJson("https://jsonplaceholder.typicode.com/users/1");
 if (result.isOk()) {
-  console.log(result.ok);
+  console.log(result.ok); // JSON data
 } else {
-  console.error(result.error.message); // "Failed to fetch"
+  console.error(result.error.message); // "Failed to fetch" or other error message
 }
-```
 
----
-
-### unwrap (Deprecated)
-
-**Signature:**
-
-```typescript
-unwrap<T, E extends Error>(result: Result<T, E>): T
-```
-
-Extracts the `Ok` value or throws the `ErrorState` error. Prefer `result.unwrap()`.
-
-**Example:**
-
-```typescript
-import { ErrFromText, unwrap } from "lib-result";
-const result = ErrFromText("Failed");
-try {
-  unwrap(result);
-} catch (e) {
-  console.error(e.message); // "Failed"
+const errorResult = await fetchJson("invalid-url");
+if (errorResult.isError()) {
+  console.error(errorResult.error.message); // Error message from fetch or json parsing
 }
-```
-
----
-
-### isOk (Deprecated)
-
-**Signature:**
-
-```typescript
-isOk<T, E extends Error>(result: Result<T, E>): boolean
-```
-
-Checks if the result is `Ok`. Prefer `result.isOk()`.
-
-**Example:**
-
-```typescript
-import { Ok, isOk } from "lib-result";
-const result = Ok(1);
-console.log(isOk(result)); // true
-```
-
----
-
-### isErr (Deprecated)
-
-**Signature:**
-
-```typescript
-isErr<T, E extends Error>(result: Result<T, E>): boolean
-```
-
-Checks if the result is `Err`. Prefer `result.isError()`.
-
-**Example:**
-
-```typescript
-import { Err, isErr } from "lib-result";
-const result = Err(new Error("fail"));
-console.log(isErr(result)); // true
 ```
 
 ---
