@@ -34,7 +34,7 @@ Yes. Use the method-based API: `result.isOk()`, `result.isError()`, `result.unwr
 
 - See the [[Basic-Usage]]
 - See [[Examples]] for advanced usage, including async, mapping, and chaining.
-- Explore the test files for real-world scenarios.
+- Explore the [test files](https://github.com/AhmedOsman101/lib-result/tree/main/tests) for real-world scenarios.
 
 ## Is this library production-ready?
 
