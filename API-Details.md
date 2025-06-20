@@ -2,8 +2,6 @@
 
 This page provides detailed documentation and example usage for every function and method in `lib-result`.
 
----
-
 ## Types
 
 This section details the TypeScript types used throughout `lib-result`, distinguishing between types that are part of the public API and those used internally.
