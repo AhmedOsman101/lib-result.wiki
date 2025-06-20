@@ -76,8 +76,8 @@ It includes all methods defined in `ResultMethods`.
 **Signature:**
 
 ```typescript
-type CustomErrorProps<T extends OptionalKeyValue> = T extends undefined
-  ? never
+type CustomErrorProps<T extends OptionalKeyValue> =
+  T extends undefined ? never
   : T &
       (T extends { message: string } ? {} : { message?: string }) &
       (T extends { cause: any } ? {} : { cause?: unknown });
@@ -90,7 +90,8 @@ Defines the shape of properties that can be added to a custom error. When `T` is
 **Signature:**
 
 ```typescript
-type CustomError<T extends OptionalKeyValue = undefined> = T extends undefined ? Error : Error & CustomErrorProps<T>;
+type CustomError<T extends OptionalKeyValue = undefined> =
+  T extends undefined ? Error : Error & CustomErrorProps<T>;
 ```
 
 Represents a custom error type that extends the built-in `Error` object with additional properties defined in `CustomErrorProps<T>`. It is a conditional type that resolves to a standard `Error` if no additional properties are specified.
@@ -195,7 +196,7 @@ try {
 ```typescript
 export function ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(
   props: CustomErrorProps<P>
-): ErrorState<CustomError<P>, T>
+): ErrorState<CustomError<P>, T>;
 ```
 
 Creates a failure `Result` in the `Error` state with a custom error object containing additional properties.
@@ -222,7 +223,7 @@ console.log(err.error.message); // "Custom error"
 **Signature:**
 
 ```typescript
-export function wrap<T>(callback: () => T): Result<T, CustomError>
+export function wrap<T>(callback: () => T): Result<T, CustomError>;
 ```
 
 Wraps a synchronous function, capturing its return value as an `Ok` result or any thrown error as an `Error` result.
@@ -251,7 +252,7 @@ if (errorResult.isError()) {
 ```typescript
 export async function wrapAsync<T>(
   callback: () => Promise<T>
-): Promise<Result<T, CustomError>>
+): Promise<Result<T, CustomError>>;
 ```
 
 Wraps an asynchronous function, capturing its resolved value as an `Ok` result or any rejected error as an `Error` result.
@@ -262,7 +263,9 @@ Wraps an asynchronous function, capturing its resolved value as an `Ok` result o
 import { wrapAsync } from "lib-result";
 
 // Successful fetch
-const result = await wrapAsync(fetch("https://jsonplaceholder.typicode.com/users/1"));
+const result = await wrapAsync(
+  fetch("https://jsonplaceholder.typicode.com/users/1")
+);
 if (result.isOk()) {
   console.log(result.ok.ok); // true
 }
@@ -283,7 +286,7 @@ if (errorResult.isError()) {
 ```typescript
 export function wrapThrowable<T, Args extends unknown[] = []>(
   callback: Callback<Args, T>
-): Callback<Args, Result<T, CustomError>>
+): Callback<Args, Result<T, CustomError>>;
 ```
 
 Wraps a function that might throw errors into a function that returns a Result type. This is useful for converting existing functions that throw errors into functions that return Result types.
@@ -320,7 +323,7 @@ if (errorResult.isError()) {
 ```typescript
 export function wrapAsyncThrowable<T, Args extends unknown[] = []>(
   callback: Callback<Args, Promise<T>>
-): Callback<Args, Promise<Result<T, CustomError>>>
+): Callback<Args, Promise<Result<T, CustomError>>>;
 ```
 
 Wraps an async function that might throw errors into a function that returns a Promise of Result type. This is useful for converting existing async functions that throw errors into functions that return Result types.
