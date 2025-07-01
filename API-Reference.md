@@ -5,6 +5,7 @@
 - `Ok<T, E extends Error = Error>(ok: T)`: Creates an `Ok` result with a success value.
 - `Err<E extends Error, T>(error: E)`: Creates an `ErrorState` result with an error instance.
 - `ErrFromText<T>(message: string)`: Creates an `ErrorState` result from a string message.
+- `ErrFromUnknown<T>(error: unknown)`: Creates an `ErrorState` result from an unknown value.
 - `ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(props: CustomErrorProps<P>)`: Creates an `ErrorState` result with a custom error object containing additional properties.
 - `wrap<T>(callback: () => T): Result<T, CustomError>`: Wraps a synchronous function, returning an `Ok` result for the return value or an `ErrorState` result for thrown errors.
 - `wrapAsync<T>(callback: () => Promise<T>): Promise<Result<T, CustomError>>`: Wraps an asynchronous function, returning a `Promise` resolving to an `Ok` result for resolved values or an `ErrorState` result for rejected errors.

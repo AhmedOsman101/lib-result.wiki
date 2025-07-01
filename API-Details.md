@@ -35,8 +35,12 @@ interface ResultMethods<T, E extends Error> {
   isOk(): this is OkState<T, E>;
   isError(): this is ErrorState<E, T>;
   unwrap(): T;
+  expect(message: string): T;
   map<U>(fn: (value: T) => U): Result<U, E>;
   pipe<U>(fn: (value: T) => Result<U, E>): Result<U, E>;
+  match<U>(matchers: { okFn: (value: T) => U; errFn: (value: E) => U }): U;
+  orElse<U>(fn: (error: E) => U): T | U;
+  unwrapOr(fallback: T): T;
 }
 ```
 
@@ -132,6 +136,7 @@ Creates an `Ok` result with a success value.
 
 ```typescript
 import { Ok } from "lib-result";
+
 const result = Ok(42);
 console.log(result.isOk()); // true
 console.log(result.ok); // 42
@@ -153,6 +158,7 @@ Creates an `ErrorState` result with an error instance.
 
 ```typescript
 import { Err } from "lib-result";
+
 const result = Err(new Error("Something went wrong"));
 console.log(result.isError()); // true
 console.log(result.error.message); // "Something went wrong"
@@ -187,6 +193,7 @@ Creates an `ErrorState` result from a string message.
 
 ```typescript
 import { ErrFromText } from "lib-result";
+
 const result = ErrFromText("Failed");
 try {
   result.unwrap();
@@ -213,6 +220,7 @@ Creates a failure `Result` in the `Error` state with a custom error object conta
 
 ```typescript
 import { ErrFromObject } from "lib-result";
+
 const err = ErrFromObject<number, { code: number; info: string }>({
   message: "Custom error",
   code: 404,
@@ -222,6 +230,35 @@ console.log(err.isError()); // true
 console.log(err.error.code); // 404
 console.log(err.error.info); // "Not Found"
 console.log(err.error.message); // "Custom error"
+```
+
+---
+
+### ErrFromUnknown
+
+**Signature:**
+
+```typescript
+ErrFromUnknown<T = undefined>(error: unknown): ErrorState<CustomError, T>
+```
+
+Creates a failure `Result` in the `Error` state from an `unknown` variable.
+
+**Example:**
+
+```typescript
+import { ErrFromUnknown } from "lib-result";
+
+function mayThrow() {
+  try {
+    throw new Error("Something went wrong")
+  } catch (e) {
+    return ErrFromUnknown(e);
+  };
+}
+const result = mayThrow();
+console.log(result.isError()); // true
+console.log(result.error.message); // "Something went wrong"
 ```
 
 ---
@@ -240,6 +277,7 @@ Wraps a synchronous function, capturing its return value as an `Ok` result or an
 
 ```typescript
 import { wrap } from "lib-result";
+
 const result = wrap(() => JSON.parse('{ "key": "value" }')); // Successful parse
 if (result.isOk()) {
   console.log(result.ok); // { key: "value" }
@@ -432,6 +470,36 @@ try {
 
 ---
 
+### result.expect(message)
+
+**Signature:**
+
+```typescript
+result.expect(message: string): T
+```
+
+Extracts the success value from an `OkState<T>` result. If the result is an `ErrorState<E>`, it throws a `CustomError` with the provided message, and the original error from `ErrorState<E>` is passed as the `cause` property.
+
+**Example:**
+
+```typescript
+import { type CustomError, Ok, Err } from "lib-result";
+
+const result = Ok(42);
+console.log(result.expect("This should not throw")); // 42
+
+const errorResult = Err(new Error("Original error"));
+try {
+  errorResult.expect("Failed to get value");
+} catch (e) {
+  const customError = e as CustomError<{ cause: Error }>;
+  console.error(customError.message); // "Failed to get value"
+  console.error((customError.cause as Error).message); // "Original error"
+}
+```
+
+---
+
 ### result.map(fn)
 
 **Signature:**
@@ -478,4 +546,89 @@ const failedResult = Ok(5)
   .pipe(x => Ok(`value is ${x}`)) // successfully transformed to Result<string, Error>
   .pipe(x => Ok(JSON.parse(x))); // JSON.parse would throw an error failing the pipe
 console.log(failedResult.isError()); // true
+```
+
+---
+
+### result.match(okFn, errFn)
+
+**Signature:**
+
+```typescript
+result.match<U>(matchers: { okFn: (value: T) => U; errFn: (value: E) => U }): U;
+```
+
+Pattern matches on the Result state, transforming both `Ok` and `Err` cases into a common type.
+
+**Example:**
+
+```typescript
+import { Ok, Err } from "lib-result";
+
+const okResult = Ok(42);
+const messageOk = okResult.match({
+  okFn: value => `Success: ${value}`,
+  errFn: error => `Error: ${error.message}`,
+});
+console.log(messageOk); // "Success: 42"
+
+const errorResult = Err(new Error("Something went wrong"));
+const messageError = errorResult.match({
+  okFn: value => `Success: ${value}`,
+  errFn: error => `Error: ${error.message}`,
+});
+
+console.log(messageError); // "Error: Something went wrong"
+```
+
+---
+
+### result.orElse(fn)
+
+**Signature:**
+
+```typescript
+result.orElse<U>(fn: (error: E) => U): T | U
+```
+
+Returns the success value if the Result is `Ok`, or the result of the provided function if it's `Err`.
+
+**Example:**
+
+```typescript
+import { Ok, Err } from "lib-result";
+
+const okResult = Ok(42);
+const valueOk = okResult.orElse(() => 0);
+console.log(valueOk); // 42
+
+const errorResult = Err(new Error("Failed"));
+const fallbackValue = errorResult.orElse(() => 0);
+console.log(fallbackValue); // 0
+```
+
+---
+
+### result.unwrapOr(fallback)
+
+**Signature:**
+
+```typescript
+result.unwrapOr(fallback: T): T
+```
+
+Returns the success value if the Result is `Ok`, or the fallback value if it's `Err`.
+
+**Example:**
+
+```typescript
+import { Ok, Err } from "lib-result";
+
+const okResult = Ok(100);
+const valueUnwrapOk = okResult.unwrapOr(0);
+console.log(valueUnwrapOk); // 100
+
+const errorResult = Err(new Error("Cannot process"));
+const valueUnwrapError = errorResult.unwrapOr(0);
+console.log(valueUnwrapError); // 0
 ```
