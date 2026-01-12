@@ -1,6 +1,6 @@
 # Examples
 
-This page demonstrates some usage patterns for `lib-result` in both TypeScript and JavaScript.
+This page demonstrates usage patterns for `lib-result` in both TypeScript and JavaScript.
 
 ## Synchronous Error Handling
 
@@ -64,7 +64,172 @@ if (res.isError()) {
 }
 ```
 
+## Using ErrFromUnknown for Catch Blocks
+
+```typescript
+import { ErrFromUnknown, type Result } from "lib-result";
+
+function parseJson(json: string): Result<unknown> {
+  try {
+    return Ok(JSON.parse(json));
+  } catch (error) {
+    return ErrFromUnknown(error);
+  }
+}
+
+const valid = parseJson('{"key": "value"}');
+if (valid.isOk()) {
+  console.log(valid.ok); // { key: "value" }
+}
+
+const invalid = parseJson('{invalid}');
+if (invalid.isError()) {
+  console.error(invalid.error.message); // SyntaxError message
+}
+```
+
+## Using expect() for Custom Error Messages
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const result = Err(new Error("Network timeout"));
+
+try {
+  result.expect("Failed to fetch user data");
+} catch (e: any) {
+  console.error(e.message); // "Failed to fetch user data"
+  console.error(e.cause.message); // "Network timeout"
+}
+```
+
+## Using match() for Pattern Matching
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const result = Ok(42);
+
+const message = result.match({
+  okFn: value => `Success! Value is ${value * 2}`,
+  errFn: error => `Error occurred: ${error.message}`,
+});
+console.log(message); // "Success! Value is 84"
+
+const errorResult = Err(new Error("Something went wrong"));
+const errorMessage = errorResult.match({
+  okFn: value => `Got value: ${value}`,
+  errFn: error => `Failed: ${error.message}`,
+});
+console.log(errorMessage); // "Failed: Something went wrong"
+```
+
+## Using orElse() for Fallback Values
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const okResult = Ok(42);
+const valueOk = okResult.orElse(e => {
+  console.error("Using fallback due to:", e.message);
+  return 0;
+});
+console.log(valueOk); // 42 (fallback function not called)
+
+const errorResult = Err(new Error("Cannot process"));
+const valueError = errorResult.orElse(e => {
+  console.error("Using fallback due to:", e.message);
+  return 0;
+});
+// Logs: "Using fallback due to: Cannot process"
+console.log(valueError); // 0
+```
+
+## Using unwrapOr() for Safe Defaults
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const okResult = Ok(100);
+const valueUnwrapOk = okResult.unwrapOr(0);
+console.log(valueUnwrapOk); // 100
+
+const errorResult = Err(new Error("Cannot process"));
+const valueUnwrapError = errorResult.unwrapOr(0);
+console.log(valueUnwrapError); // 0
+```
+
+## Real-World Example: API Client
+
+```typescript
+import { ErrFromObject, Ok, type Result, wrapAsync } from "lib-result";
+
+type User = { id: number; name: string; email: string };
+
+async function fetchUser(id: number): Promise<Result<User>> {
+  const response = await wrapAsync(() =>
+    fetch(`https://api.example.com/users/${id}`)
+  );
+
+  if (response.isError()) {
+    return ErrFromObject({
+      message: "Network request failed",
+      code: "NETWORK_ERROR",
+      cause: response.error,
+    });
+  }
+
+  const res = response.ok;
+
+  if (!res.ok) {
+    return ErrFromObject({
+      message: `User not found`,
+      code: "NOT_FOUND",
+      statusCode: res.status,
+    });
+  }
+
+  return Ok(await res.json());
+}
+
+// Usage
+const user = await fetchUser(1);
+if (user.isOk()) {
+  console.log(`User: ${user.ok.name} (${user.ok.email})`);
+} else {
+  console.error(`Error: ${user.error.message}`);
+  console.error(`Code: ${user.error.code}`);
+}
+```
+
+## Converting Throwing Functions to Result-Returning Functions
+
+```typescript
+import { wrapThrowable } from "lib-result";
+
+function parseInteger(value: string): number {
+  const parsed = parseInt(value, 10);
+  if (isNaN(parsed)) {
+    throw new Error("Invalid integer");
+  }
+  return parsed;
+}
+
+const safeParseInt = wrapThrowable(parseInteger);
+
+const result1 = safeParseInt("42");
+if (result1.isOk()) {
+  console.log(result1.ok); // 42
+}
+
+const result2 = safeParseInt("invalid");
+if (result2.isError()) {
+  console.error(result2.error.message); // "Invalid integer"
+}
+```
+
 ## More
 
 - Explore the [test files](https://github.com/AhmedOsman101/lib-result/tree/main/tests) for real-world scenarios.
-- Explore the [[API-Details]] for detailed information.
+- Explore [[API-Details]] for detailed information.
+- Check [[Basic-Usage]] for simple getting-started examples.

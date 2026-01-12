@@ -6,10 +6,11 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 
 `lib-result` provides a robust `Result<T, E>` type for handling success (`Ok`) and error (`Error`) states, with a modern, method-based API for functional error handling. It is inspired by Rust's `Result` and brings similar ergonomics to TypeScript and JavaScript.
 
-- **Type-safe error handling**
-- **Functional API**: `isOk()`, `isError()`, `unwrap()`, `map()`, `pipe()`
-- **Sync & async support**: `wrap`, `wrapAsync`
-- **Custom error types**
+- **Type-safe error handling** with full TypeScript support
+- **Functional API**: `isOk()`, `isError()`, `unwrap()`, `expect()`, `map()`, `pipe()`, `match()`, `orElse()`, `unwrapOr()`
+- **Sync & async support**: `wrap`, `wrapAsync`, `wrapThrowable`, `wrapAsyncThrowable`
+- **Custom error types** with `ErrFromObject`, `ErrFromText`, `ErrFromUnknown`
+- **Method-based API** since v3.0.0 (no more standalone functions like `isOk(result)`)
 
 ## Quick Links
 
@@ -27,6 +28,21 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 - Dive into the [[API-Reference]] for details on all functions and methods.
 - Check [[Examples]] for real-world usage patterns (TypeScript & JavaScript).
 
+## What's New
+
+### v3.2.0 (Latest)
+- Added `ErrFromUnknown` for creating error results from unknown values (perfect for catch blocks)
+
+### v3.1.0
+- Added `expect()` method for unwrapping with custom error messages
+- Added `match()` method for exhaustive pattern matching
+- Added `orElse()` method for providing fallback values
+- Added `unwrapOr()` method for safe unwrapping with defaults
+
+### v3.0.0
+- Major update: Removed deprecated standalone functions (`isOk()`, `isErr()`, `unwrap()`)
+- All functionality moved to method-based API: `result.isOk()`, `result.isError()`, `result.unwrap()`
+
 ## About
 
-`lib-result` is actively maintained. For more, see the [GitHub repository](https://github.com/AhmedOsman101/lib-result).
+`lib-result` is actively maintained and currently at version 3.2.2. For more, see the [GitHub repository](https://github.com/AhmedOsman101/lib-result).

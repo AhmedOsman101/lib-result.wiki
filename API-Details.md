@@ -24,7 +24,7 @@ The core type representing either a successful `Ok` state with a value `T` or an
 
 ### Internal Types
 
-These types are used internally by the library's implementation and are not directly exported for public consumption. While they are part of the type definitions, you generally won't need to interact with them directly.
+These types are used internally by the library's implementation. While they are part of the type definitions, you generally won't need to interact with them directly.
 
 #### ResultMethods
 
@@ -38,14 +38,13 @@ interface ResultMethods<T, E extends Error> {
   expect(message: string): T;
   map<U>(fn: (value: T) => U): Result<U, E>;
   pipe<U>(fn: (value: T) => Result<U, E>): Result<U, E>;
-  match<U>(matchers: { okFn: (value: T) => U; errFn: (value: E) => U }): U;
+  match<U>(matchers: { okFn: (value: T) => U; errFn: (error?: E) => U }): U;
   orElse<U>(fn: (error: E) => U): T | U;
   unwrapOr(fallback: T): T;
 }
 ```
 
-Defines methods for a `Result` type, providing type-safe operations for checking and extracting values.
-These methods are part of both `OkState` and `ErrorState`.
+Defines methods for a `Result` type, providing type-safe operations for checking and extracting values. These methods are part of both `OkState` and `ErrorState`.
 
 ---
 
@@ -60,8 +59,7 @@ interface OkState<T, E extends Error = Error> extends ResultMethods<T, E> {
 }
 ```
 
-Represents the successful state of a `Result` containing a value and no error (`undefined`).
-It includes all methods defined in `ResultMethods`.
+Represents the successful state of a `Result` containing a value and no error (`undefined`). It includes all methods defined in `ResultMethods`.
 
 ---
 
@@ -76,8 +74,7 @@ interface ErrorState<E extends Error, T> extends ResultMethods<T, E> {
 }
 ```
 
-Represents the error state of a `Result` containing an error of type `E` and no value (`undefined`).
-It includes all methods defined in `ResultMethods`.
+Represents the error state of a `Result` containing an error of type `E` and no value (`undefined`). It includes all methods defined in `ResultMethods`.
 
 ---
 
@@ -107,6 +104,8 @@ type CustomError<T extends OptionalKeyValue = undefined> =
 ```
 
 Represents a custom error type that extends the built-in `Error` object with additional properties defined in `CustomErrorProps<T>`. It is a conditional type that resolves to a standard `Error` if no additional properties are specified.
+
+---
 
 #### Callback
 
@@ -149,10 +148,10 @@ console.log(result.ok); // 42
 **Signature:**
 
 ```typescript
-Err<E extends Error, T>(error: E): ErrorState<E, T>
+Err<T = undefined, E extends Error = Error>(error: E): ErrorState<E, T>
 ```
 
-Creates an `ErrorState` result with an error instance.
+Creates an `ErrorState` result with an error instance. Throws `TypeError` if provided value is not an instance of `Error`.
 
 **Example:**
 
@@ -184,7 +183,7 @@ console.log(notFound.error.statusCode); // 404
 **Signature:**
 
 ```typescript
-ErrFromText<T>(message: string): ErrorState<Error, T>
+ErrFromText<T = undefined>(message: string): ErrorState<Error, T>
 ```
 
 Creates an `ErrorState` result from a string message.
@@ -209,7 +208,7 @@ try {
 **Signature:**
 
 ```typescript
-export function ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(
+ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(
   props: CustomErrorProps<P>
 ): ErrorState<CustomError<P>, T>;
 ```
@@ -230,6 +229,21 @@ console.log(err.isError()); // true
 console.log(err.error.code); // 404
 console.log(err.error.info); // "Not Found"
 console.log(err.error.message); // "Custom error"
+
+// Using cause property
+try {
+  // some operation
+} catch (originalError) {
+  const enhancedError = ErrFromObject({
+    message: "Operation failed",
+    cause: originalError,
+    timestamp: new Date().toISOString(),
+  });
+  if (enhancedError.isError()) {
+    console.error(enhancedError.error.message);
+    console.error("Original cause:", enhancedError.error.cause);
+  }
+}
 ```
 
 ---
@@ -242,23 +256,27 @@ console.log(err.error.message); // "Custom error"
 ErrFromUnknown<T = undefined>(error: unknown): ErrorState<CustomError, T>
 ```
 
-Creates a failure `Result` in the `Error` state from an `unknown` variable.
+Creates a failure `Result` in the `Error` state from an `unknown` variable. This is particularly useful in catch blocks where the error type is unknown.
 
 **Example:**
 
 ```typescript
 import { ErrFromUnknown } from "lib-result";
 
-function mayThrow() {
+function parseJson(json: string) {
   try {
-    throw new Error("Something went wrong")
-  } catch (e) {
-    return ErrFromUnknown(e);
-  };
+    return Ok(JSON.parse(json));
+  } catch (error) {
+    return ErrFromUnknown(error);
+  }
 }
-const result = mayThrow();
-console.log(result.isError()); // true
-console.log(result.error.message); // "Something went wrong"
+
+const valid = parseJson('{"key": "value"}');
+console.log(valid.isOk()); // true
+
+const invalid = parseJson('{invalid}');
+console.log(invalid.isError()); // true
+console.log(invalid.error.message); // SyntaxError message
 ```
 
 ---
@@ -268,7 +286,7 @@ console.log(result.error.message); // "Something went wrong"
 **Signature:**
 
 ```typescript
-export function wrap<T>(callback: () => T): Result<T, CustomError>;
+wrap<T>(callback: () => T): Result<T, CustomError>
 ```
 
 Wraps a synchronous function, capturing its return value as an `Ok` result or any thrown error as an `Error` result.
@@ -296,7 +314,7 @@ if (errorResult.isError()) {
 **Signature:**
 
 ```typescript
-export async function wrapAsync<T>(
+wrapAsync<T>(
   callback: () => Promise<T>
 ): Promise<Result<T, CustomError>>;
 ```
@@ -330,7 +348,7 @@ if (errorResult.isError()) {
 **Signature:**
 
 ```typescript
-export function wrapThrowable<T, Args extends unknown[] = []>(
+wrapThrowable<T, Args extends unknown[] = []>(
   callback: Callback<Args, T>
 ): Callback<Args, Result<T, CustomError>>;
 ```
@@ -367,7 +385,7 @@ if (errorResult.isError()) {
 **Signature:**
 
 ```typescript
-export function wrapAsyncThrowable<T, Args extends unknown[] = []>(
+wrapAsyncThrowable<T, Args extends unknown[] = []>(
   callback: Callback<Args, Promise<T>>
 ): Callback<Args, Promise<Result<T, CustomError>>>;
 ```
@@ -407,17 +425,17 @@ if (errorResult.isError()) {
 **Signature:**
 
 ```typescript
-result.isOk(): this is OkState<T, E> // this refers to the `result` object
+result.isOk(): this is OkState<T, E>
 ```
 
-Returns `true` if the result is `Ok`.
+Returns `true` if the result is `Ok`. Narrows the type to `OkState<T, E>`.
 
 **Example:**
 
 ```typescript
 const result = Ok(1);
 if (result.isOk()) {
-  console.log(result.ok); // 1
+  console.log(result.ok); // 1 (TypeScript knows result.ok is number, not undefined)
 }
 ```
 
@@ -428,17 +446,17 @@ if (result.isOk()) {
 **Signature:**
 
 ```typescript
-result.isError(): this is ErrorState<E, T>  // this refers to the `result` object
+result.isError(): this is ErrorState<E, T>
 ```
 
-Returns `true` if the result is `ErrorState`.
+Returns `true` if the result is `ErrorState`. Narrows the type to `ErrorState<E, T>`.
 
 **Example:**
 
 ```typescript
 const result = Err(new Error("fail"));
 if (result.isError()) {
-  console.error(result.error.message); // "fail"
+  console.error(result.error.message); // "fail" (TypeScript knows result.error is Error, not undefined)
 }
 ```
 
@@ -508,7 +526,7 @@ try {
 result.map<U>(fn: (value: T) => U): Result<U, E>
 ```
 
-Transforms the `Ok` value if present, preserving errors.
+Transforms `Ok` value if present, preserving errors. The transformation function can throw, and any thrown error will be caught and converted to an `ErrorState`.
 
 **Example:**
 
@@ -516,10 +534,12 @@ Transforms the `Ok` value if present, preserving errors.
 const result = Ok(5).map(x => x * 2);
 console.log(result.ok); // 10
 
+// map handles errors in the transformation
 const failedResult = Ok(5)
   .map(x => `value is ${x}`)
-  .map(x => JSON.parse(x));
-console.log(result.isError()); // true
+  .map(x => JSON.parse(x)); // JSON.parse would throw
+console.log(failedResult.isError()); // true
+console.log(failedResult.error?.message); // "Unexpected token..."
 ```
 
 ---
@@ -532,7 +552,7 @@ console.log(result.isError()); // true
 result.pipe<U>(fn: (value: T) => Result<U, E>): Result<U, E>
 ```
 
-Chains a transformation that returns a new `Result`, short-circuiting on errors.
+Chains a transformation that returns a new `Result`, short-circuiting on errors. The transformation function can throw, and any thrown error will be caught and converted to an `ErrorState`.
 
 **Example:**
 
@@ -542,23 +562,29 @@ const result = Ok(5)
   .pipe(x => Ok(x.toString()));
 console.log(result.ok); // "10"
 
+// pipe short-circuits on first error
 const failedResult = Ok(5)
-  .pipe(x => Ok(`value is ${x}`)) // successfully transformed to Result<string, Error>
-  .pipe(x => Ok(JSON.parse(x))); // JSON.parse would throw an error failing the pipe
+  .pipe(x => Ok(`value is ${x}`))
+  .pipe(x => Ok(JSON.parse(x))); // JSON.parse would throw
 console.log(failedResult.isError()); // true
+
+// pipe preserves existing errors
+const errorResult = Err(new Error("Initial error"))
+  .pipe(x => Ok(x * 2)); // This function is never called
+console.log(errorResult.error.message); // "Initial error"
 ```
 
 ---
 
-### result.match(okFn, errFn)
+### result.match(matchers)
 
 **Signature:**
 
 ```typescript
-result.match<U>(matchers: { okFn: (value: T) => U; errFn: (value: E) => U }): U;
+result.match<U>(matchers: { okFn: (value: T) => U; errFn: (error?: E) => U }): U;
 ```
 
-Pattern matches on the Result state, transforming both `Ok` and `Err` cases into a common type.
+Pattern matches on the Result state, transforming both `Ok` and `Err` cases into a common type. Both functions must return the same type `U`.
 
 **Example:**
 
@@ -567,18 +593,25 @@ import { Ok, Err } from "lib-result";
 
 const okResult = Ok(42);
 const messageOk = okResult.match({
-  okFn: value => `Success: ${value}`,
+  okFn: value => `Success: ${value * 2}`,
   errFn: error => `Error: ${error.message}`,
 });
-console.log(messageOk); // "Success: 42"
+console.log(messageOk); // "Success: 84"
 
 const errorResult = Err(new Error("Something went wrong"));
 const messageError = errorResult.match({
   okFn: value => `Success: ${value}`,
-  errFn: error => `Error: ${error.message}`,
+  errFn: error => `Error: ${error.message.toUpperCase()}`,
 });
+console.log(messageError); // "Error: SOMETHING WENT WRONG"
 
-console.log(messageError); // "Error: Something went wrong"
+// errFn can also handle no error parameter
+const result = Ok(100);
+const display = result.match({
+  okFn: value => value,
+  errFn: () => 0,
+});
+console.log(display); // 100
 ```
 
 ---
@@ -591,7 +624,7 @@ console.log(messageError); // "Error: Something went wrong"
 result.orElse<U>(fn: (error: E) => U): T | U
 ```
 
-Returns the success value if the Result is `Ok`, or the result of the provided function if it's `Err`.
+Returns the success value if Result is `Ok`, or calls the provided function with the error to compute a fallback value.
 
 **Example:**
 
@@ -603,7 +636,11 @@ const valueOk = okResult.orElse(() => 0);
 console.log(valueOk); // 42
 
 const errorResult = Err(new Error("Failed"));
-const fallbackValue = errorResult.orElse(() => 0);
+const fallbackValue = errorResult.orElse(e => {
+  console.error("Using fallback due to:", e.message);
+  return 0;
+});
+// Logs: "Using fallback due to: Failed"
 console.log(fallbackValue); // 0
 ```
 
@@ -617,7 +654,7 @@ console.log(fallbackValue); // 0
 result.unwrapOr(fallback: T): T
 ```
 
-Returns the success value if the Result is `Ok`, or the fallback value if it's `Err`.
+Returns the success value if Result is `Ok`, or the fallback value if it's `Err`.
 
 **Example:**
 
@@ -632,3 +669,20 @@ const errorResult = Err(new Error("Cannot process"));
 const valueUnwrapError = errorResult.unwrapOr(0);
 console.log(valueUnwrapError); // 0
 ```
+
+---
+
+## Version History
+
+### v3.2.0
+- Added `ErrFromUnknown()` function for handling unknown errors from catch blocks
+
+### v3.1.0
+- Added `expect()` method for unwrapping with custom error messages
+- Added `match()` method for exhaustive pattern matching
+- Added `orElse()` method for providing computed fallback values
+- Added `unwrapOr()` method for safe unwrapping with default values
+
+### v3.0.0
+- **Breaking Change**: Removed deprecated standalone functions (`isOk`, `isErr`, `unwrap`)
+- All functionality moved to method-based API (`result.isOk()`, `result.isError()`, `result.unwrap()`)
