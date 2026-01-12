@@ -141,7 +141,7 @@ if (valid.isOk()) {
   console.log(valid.ok); // { key: "value" }
 }
 
-const invalid = parseJson('{invalid}');
+const invalid = parseJson("{invalid}");
 if (invalid.isError()) {
   console.error(invalid.error.message); // SyntaxError message
 }

@@ -87,9 +87,10 @@ if (err.isError()) {
 ## Are the standalone functions (`isOk`, `isErr`, `unwrap`) still available?
 
 No, they were removed in v3.0.0. Use the method-based API instead:
-- ~~`isOk(result)`~~ → `result.isOk()`
-- ~~`isErr(result)`~~ → `result.isError()`
-- ~~`unwrap(result)`~~ → `result.unwrap()`
+
+- ~~`isOk(result)`~~ -> `result.isOk()`
+- ~~`isErr(result)`~~ -> `result.isError()`
+- ~~`unwrap(result)`~~ -> `result.unwrap()`
 
 ## How do I wrap functions that throw errors?
 
@@ -111,7 +112,7 @@ Yes, use `pipe()` to chain operations that return Results. The chain short-circu
 
 ```typescript
 const result = Ok(5)
-  .pipe(x => divide(x, 2))  // Returns Result<number, Error>
+  .pipe(x => divide(x, 2)) // Returns Result<number, Error>
   .pipe(x => Ok(x.toString())); // Only runs if previous was Ok
 
 if (result.isError()) {
@@ -150,6 +151,7 @@ Yes! While TypeScript provides the best experience with full type safety, the li
 ## How do I migrate from v2.x to v3.x?
 
 The main change is moving from standalone functions to methods:
+
 - Replace `isOk(result)` with `result.isOk()`
 - Replace `isErr(result)` with `result.isError()`
 - Replace `unwrap(result)` with `result.unwrap()`

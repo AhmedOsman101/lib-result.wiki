@@ -31,15 +31,18 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 ## What's New
 
 ### v3.2.0 (Latest)
+
 - Added `ErrFromUnknown` for creating error results from unknown values (perfect for catch blocks)
 
 ### v3.1.0
+
 - Added `expect()` method for unwrapping with custom error messages
 - Added `match()` method for exhaustive pattern matching
 - Added `orElse()` method for providing fallback values
 - Added `unwrapOr()` method for safe unwrapping with defaults
 
 ### v3.0.0
+
 - Major update: Removed deprecated standalone functions (`isOk()`, `isErr()`, `unwrap()`)
 - All functionality moved to method-based API: `result.isOk()`, `result.isError()`, `result.unwrap()`
 

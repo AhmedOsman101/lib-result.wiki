@@ -117,8 +117,6 @@ type Callback<Args extends unknown[], T> = (...args: Args) => T;
 
 An internal generic utility type used to represent callbacks with arguments and a return type.
 
----
-
 ## Functions
 
 ### Ok
@@ -274,7 +272,7 @@ function parseJson(json: string) {
 const valid = parseJson('{"key": "value"}');
 console.log(valid.isOk()); // true
 
-const invalid = parseJson('{invalid}');
+const invalid = parseJson("{invalid}");
 console.log(invalid.isError()); // true
 console.log(invalid.error.message); // SyntaxError message
 ```
@@ -415,8 +413,6 @@ if (errorResult.isError()) {
   console.error(errorResult.error.message); // Error message from fetch or json parsing
 }
 ```
-
----
 
 ## Result Methods
 
@@ -670,19 +666,20 @@ const valueUnwrapError = errorResult.unwrapOr(0);
 console.log(valueUnwrapError); // 0
 ```
 
----
-
 ## Version History
 
 ### v3.2.0
+
 - Added `ErrFromUnknown()` function for handling unknown errors from catch blocks
 
 ### v3.1.0
+
 - Added `expect()` method for unwrapping with custom error messages
 - Added `match()` method for exhaustive pattern matching
 - Added `orElse()` method for providing computed fallback values
 - Added `unwrapOr()` method for safe unwrapping with default values
 
 ### v3.0.0
+
 - **Breaking Change**: Removed deprecated standalone functions (`isOk`, `isErr`, `unwrap`)
 - All functionality moved to method-based API (`result.isOk()`, `result.isError()`, `result.unwrap()`)
