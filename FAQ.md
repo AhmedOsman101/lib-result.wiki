@@ -24,17 +24,19 @@ if (result.isError()) {
 - Use `result.ok` for the value (if Ok), or `result.error` for the error (if Error).
 - Use `result.unwrap()` to get the `ok` value or throw if Error.
 - Use `result.unwrapOr(defaultValue)` to safely get the value with a fallback.
-- Use `result.orElse(fn)` to provide a computed fallback value.
+- Use `result.unwrapOrElse(fn)` to provide a computed fallback value.
+- Use `result.orElse(fn)` to recover with another `Result`.
 
 ## Can I use this with async code?
 
 Yes! Use `wrapAsync` to wrap async functions and get a `Result`. You can also use `wrapAsyncThrowable` to convert async functions that throw into functions that return Results.
 
-## What's the difference between `unwrap()`, `unwrapOr()`, and `orElse()`?
+## What's the difference between `unwrap()`, `unwrapOr()`, `unwrapOrElse()`, and `orElse()`?
 
 - `unwrap()`: Returns the value if Ok, throws the error if Err. Use when you're certain the result won't fail.
 - `unwrapOr(default)`: Returns the value if Ok, or the provided default value if Err. Use for simple fallback values.
-- `orElse(fn)`: Returns the value if Ok, or calls the function to compute a fallback value if Err. Use for computed fallback values or logging.
+- `unwrapOrElse(fn)`: Returns the value if Ok, or calls the function to compute a fallback value if Err. Use for computed fallback values.
+- `orElse(fn)`: Returns the current `Ok` result unchanged, or calls the function to recover from an `Err` with another `Result`.
 
 ## How does `match()` work?
 
@@ -108,12 +110,12 @@ const result = safeDivide(10, 0);
 
 ## Can I chain operations that might fail?
 
-Yes, use `pipe()` to chain operations that return Results. The chain short-circuits on the first error:
+Yes, use `andThen()` to chain operations that return Results. The chain short-circuits on the first error:
 
 ```typescript
 const result = Ok(5)
-  .pipe(x => divide(x, 2)) // Returns Result<number, Error>
-  .pipe(x => Ok(x.toString())); // Only runs if previous was Ok
+  .andThen(x => divide(x, 2))
+  .andThen(x => Ok(x.toString()));
 
 if (result.isError()) {
   // Error from any step in the chain
@@ -121,17 +123,17 @@ if (result.isError()) {
 }
 ```
 
-## What's the difference between `map()` and `pipe()`?
+## What's the difference between `map()` and `andThen()`?
 
 - `map(fn)`: Transforms the value with a function that returns a regular value. The function can throw, which will be caught.
-- `pipe(fn)`: Chains a transformation that returns a Result. Use this when the transformation itself can fail and you want to maintain the Result pattern.
+- `andThen(fn)`: Chains a transformation that returns a Result. Use this when the transformation itself can fail and you want to maintain the Result pattern.
 
 ```typescript
 // map: transformation cannot fail (or throws are caught)
 Ok(5).map(x => x * 2); // Ok(10)
 
-// pipe: transformation returns a Result
-Ok(5).pipe(x => divide(x, 2)); // Could be Ok or Err
+// andThen: transformation returns a Result
+Ok(5).andThen(x => divide(x, 2)); // Could be Ok or Err
 ```
 
 ## Where can I find more examples?
@@ -142,7 +144,7 @@ Ok(5).pipe(x => divide(x, 2)); // Could be Ok or Err
 
 ## Is this library production-ready?
 
-Yes! `lib-result` is actively maintained, well-tested, and currently at version 3.2.2. See the [GitHub repository](https://github.com/AhmedOsman101/lib-result) for more details.
+Yes! `lib-result` is actively maintained, well-tested, and currently at version 4.0.0. See the [GitHub repository](https://github.com/AhmedOsman101/lib-result) for more details.
 
 ## Does this work with JavaScript?
 

@@ -7,7 +7,7 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 `lib-result` provides a robust `Result<T, E>` type for handling success (`Ok`) and error (`Error`) states, with a modern, method-based API for functional error handling. It is inspired by Rust's `Result` and brings similar ergonomics to TypeScript and JavaScript.
 
 - **Type-safe error handling** with full TypeScript support
-- **Functional API**: `isOk()`, `isError()`, `unwrap()`, `expect()`, `map()`, `pipe()`, `match()`, `orElse()`, `unwrapOr()`
+- **Functional API**: `isOk()`, `isError()`, `unwrap()`, `expect()`, `andThen()`, `map()`, `mapErr()`, `match()`, `orElse()`, `unwrapOrElse()`, `unwrapOr()`
 - **Sync & async support**: `wrap`, `wrapAsync`, `wrapThrowable`, `wrapAsyncThrowable`
 - **Custom error types** with `ErrFromObject`, `ErrFromText`, `ErrFromUnknown`
 - **Method-based API** since v3.0.0 (no more standalone functions like `isOk(result)`)
@@ -30,7 +30,13 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 
 ## What's New
 
-### v3.2.0 (Latest)
+### v4.0.0 (Latest)
+
+- Renamed `pipe()` to `andThen()` for Rust-style chaining semantics
+- Changed `orElse()` to Rust-style `Result` recovery
+- Added `unwrapOrElse()`, `and()`, `or()`, `unwrapErr()`, `expectErr()`, `inspect()`, `inspectErr()`, `mapOr()`, and `mapOrElse()`
+
+### v3.2.0
 
 - Added `ErrFromUnknown` for creating error results from unknown values (perfect for catch blocks)
 
@@ -48,4 +54,4 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 
 ## About
 
-`lib-result` is actively maintained and currently at version 3.2.2. For more, see the [GitHub repository](https://github.com/AhmedOsman101/lib-result).
+`lib-result` is actively maintained and currently at version 4.0.0. For more, see the [GitHub repository](https://github.com/AhmedOsman101/lib-result).

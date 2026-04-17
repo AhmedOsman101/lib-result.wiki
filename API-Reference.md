@@ -34,14 +34,24 @@
 
 - `result.unwrap()`: Returns the `Ok` value or throws the `ErrorState` error.
 - `result.expect(message: string)`: Returns the `Ok` value or throws a custom error with the provided message and the original error as the cause.
+- `result.unwrapErr()`: Returns the `Err` value or throws if the result is `Ok`.
+- `result.expectErr(message: string)`: Returns the `Err` value or throws a custom error with the provided message if the result is `Ok`.
 - `result.unwrapOr(fallback: T)`: Returns the `Ok` value if present, or the fallback value if the result is an error.
+- `result.unwrapOrElse(fn)`: Returns the `Ok` value if present, or computes a fallback value from the error.
 
 ### Transformations
 
+- `result.and(result)`: Returns the provided `Result` if the current result is `Ok`, otherwise preserves the current error.
+- `result.andThen(fn)`: Chains a transformation that returns a new `Result`, short-circuiting on errors.
 - `result.map(fn)`: Transforms the `Ok` value if present, preserving errors. Returns a new `Result`.
-- `result.pipe(fn)`: Chains a transformation that returns a new `Result`, short-circuiting on errors.
+- `result.mapOr(defaultValue, fn)`: Transforms the `Ok` value into a plain value, or returns the default when `Err`.
+- `result.mapOrElse(defaultFn, fn)`: Transforms either branch into a plain value.
+- `result.mapErr(fn)`: Transforms the `Err` value if present, preserving the success value.
 - `result.match(matchers)`: Pattern matches on the Result state, transforming both `Ok` and `Err` cases into a common type.
-- `result.orElse(fn)`: Returns the success value if Result is `Ok`, or the result of the provided function if it's `Err`.
+- `result.inspect(fn)`: Runs a side-effect for `Ok` values and returns the original result.
+- `result.inspectErr(fn)`: Runs a side-effect for `Err` values and returns the original result.
+- `result.or(result)`: Returns the current result if it is `Ok`, otherwise returns the provided fallback `Result`.
+- `result.orElse(fn)`: Recovers from an `Err` by returning another `Result`.
 
 ---
 

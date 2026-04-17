@@ -32,14 +32,24 @@ These types are used internally by the library's implementation. While they are 
 
 ```typescript
 interface ResultMethods<T, E extends Error> {
+  and<U>(result: Result<U, E>): Result<U, E>;
+  andThen<U>(fn: (value: T) => Result<U, E>): Result<U, E>;
   isOk(): this is OkState<T, E>;
   isError(): this is ErrorState<E, T>;
   unwrap(): T;
+  unwrapErr(): E;
   expect(message: string): T;
+  expectErr(message: string): E;
   map<U>(fn: (value: T) => U): Result<U, E>;
-  pipe<U>(fn: (value: T) => Result<U, E>): Result<U, E>;
+  mapOr<U>(defaultValue: U, fn: (value: T) => U): U;
+  mapOrElse<U>(defaultFn: (error: E) => U, fn: (value: T) => U): U;
+  mapErr<U extends Error>(fn: (error: E) => U): Result<T, U>;
   match<U>(matchers: { okFn: (value: T) => U; errFn: (error?: E) => U }): U;
-  orElse<U>(fn: (error: E) => U): T | U;
+  inspect(fn: (value: T) => void): Result<T, E>;
+  inspectErr(fn: (error: E) => void): Result<T, E>;
+  or<F extends Error>(result: Result<T, F>): Result<T, F>;
+  orElse<F extends Error>(fn: (error: E) => Result<T, F>): Result<T, F>;
+  unwrapOrElse(fn: (error: E) => T): T;
   unwrapOr(fallback: T): T;
 }
 ```
@@ -540,12 +550,12 @@ console.log(failedResult.error?.message); // "Unexpected token..."
 
 ---
 
-### result.pipe(fn)
+### result.andThen(fn)
 
 **Signature:**
 
 ```typescript
-result.pipe<U>(fn: (value: T) => Result<U, E>): Result<U, E>
+result.andThen<U>(fn: (value: T) => Result<U, E>): Result<U, E>
 ```
 
 Chains a transformation that returns a new `Result`, short-circuiting on errors. The transformation function can throw, and any thrown error will be caught and converted to an `ErrorState`.
@@ -554,19 +564,19 @@ Chains a transformation that returns a new `Result`, short-circuiting on errors.
 
 ```typescript
 const result = Ok(5)
-  .pipe(x => Ok(x * 2))
-  .pipe(x => Ok(x.toString()));
+  .andThen(x => Ok(x * 2))
+  .andThen(x => Ok(x.toString()));
 console.log(result.ok); // "10"
 
-// pipe short-circuits on first error
+// andThen short-circuits on first error
 const failedResult = Ok(5)
-  .pipe(x => Ok(`value is ${x}`))
-  .pipe(x => Ok(JSON.parse(x))); // JSON.parse would throw
+  .andThen(x => Ok(`value is ${x}`))
+  .andThen(x => Ok(JSON.parse(x))); // JSON.parse would throw
 console.log(failedResult.isError()); // true
 
-// pipe preserves existing errors
+// andThen preserves existing errors
 const errorResult = Err(new Error("Initial error"))
-  .pipe(x => Ok(x * 2)); // This function is never called
+  .andThen(x => Ok(x * 2)); // This function is never called
 console.log(errorResult.error.message); // "Initial error"
 ```
 
@@ -617,10 +627,10 @@ console.log(display); // 100
 **Signature:**
 
 ```typescript
-result.orElse<U>(fn: (error: E) => U): T | U
+result.orElse<F extends Error>(fn: (error: E) => Result<T, F>): Result<T, F>
 ```
 
-Returns the success value if Result is `Ok`, or calls the provided function with the error to compute a fallback value.
+Returns the current result if it is `Ok`, or calls the provided function with the error to recover with another `Result`.
 
 **Example:**
 
@@ -628,15 +638,43 @@ Returns the success value if Result is `Ok`, or calls the provided function with
 import { Ok, Err } from "lib-result";
 
 const okResult = Ok(42);
-const valueOk = okResult.orElse(() => 0);
-console.log(valueOk); // 42
+const valueOk = okResult.orElse(() => Ok(0));
+console.log(valueOk.ok); // 42
 
-const errorResult = Err(new Error("Failed"));
+const errorResult = Err<number>(new Error("Failed"));
 const fallbackValue = errorResult.orElse(e => {
+  console.error("Recovering due to:", e.message);
+  return Ok(0);
+});
+// Logs: "Recovering due to: Failed"
+console.log(fallbackValue.ok); // 0
+```
+
+---
+
+### result.unwrapOrElse(fn)
+
+**Signature:**
+
+```typescript
+result.unwrapOrElse(fn: (error: E) => T): T
+```
+
+Returns the success value if Result is `Ok`, or computes a fallback value from the current error.
+
+**Example:**
+
+```typescript
+import { Ok, Err } from "lib-result";
+
+const okResult = Ok(42);
+console.log(okResult.unwrapOrElse(() => 0)); // 42
+
+const errorResult = Err<number>(new Error("Failed"));
+const fallbackValue = errorResult.unwrapOrElse(e => {
   console.error("Using fallback due to:", e.message);
   return 0;
 });
-// Logs: "Using fallback due to: Failed"
 console.log(fallbackValue); // 0
 ```
 
@@ -667,6 +705,12 @@ console.log(valueUnwrapError); // 0
 ```
 
 ## Version History
+
+### v4.0.0
+
+- Renamed `pipe()` to `andThen()`
+- Changed `orElse()` from value fallback to `Result` recovery
+- Added `unwrapOrElse()` and additional Rust-style helper methods
 
 ### v3.2.0
 

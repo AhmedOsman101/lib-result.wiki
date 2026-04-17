@@ -87,11 +87,17 @@ const errorResult = Err(new Error("Failed"));
 // unwrapOr provides fallback
 const fallback = errorResult.unwrapOr(0); // 0
 
-// orElse provides computed fallback
-const computedFallback = errorResult.orElse(err => {
+// unwrapOrElse provides computed fallback
+const computedFallback = errorResult.unwrapOrElse(err => {
   console.error("Using fallback due to:", err.message);
   return -1;
 }); // -1
+
+// orElse recovers with another Result
+const recovered = errorResult.orElse(err => {
+  console.error("Recovering from:", err.message);
+  return Ok(0);
+});
 ```
 
 ### Using expect() for Better Error Messages

@@ -33,7 +33,7 @@ import { Ok } from "lib-result";
 
 const result = Ok(5)
   .map(x => x * 2) // Ok(10)
-  .pipe(x => Ok(x.toString())); // Ok("10")
+  .andThen(x => Ok(x.toString())); // Ok("10")
 
 if (result.isOk()) {
   console.log(result.ok); // "10"
@@ -124,25 +124,43 @@ const errorMessage = errorResult.match({
 console.log(errorMessage); // "Failed: Something went wrong"
 ```
 
-## Using orElse() for Fallback Values
+## Using unwrapOrElse() for Fallback Values
 
 ```typescript
 import { Err, Ok } from "lib-result";
 
 const okResult = Ok(42);
-const valueOk = okResult.orElse(e => {
+const valueOk = okResult.unwrapOrElse(e => {
   console.error("Using fallback due to:", e.message);
   return 0;
 });
 console.log(valueOk); // 42 (fallback function not called)
 
 const errorResult = Err(new Error("Cannot process"));
-const valueError = errorResult.orElse(e => {
+const valueError = errorResult.unwrapOrElse(e => {
   console.error("Using fallback due to:", e.message);
   return 0;
 });
 // Logs: "Using fallback due to: Cannot process"
 console.log(valueError); // 0
+```
+
+## Using orElse() for Result Recovery
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const okResult = Ok(42);
+const stillOk = okResult.orElse(() => Ok(0));
+console.log(stillOk.ok); // 42
+
+const errorResult = Err<number>(new Error("Cannot process"));
+const recovered = errorResult.orElse(error => {
+  console.error("Recovering from:", error.message);
+  return Ok(0);
+});
+
+console.log(recovered.ok); // 0
 ```
 
 ## Using unwrapOr() for Safe Defaults
