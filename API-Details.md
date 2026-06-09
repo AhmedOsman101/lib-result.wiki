@@ -524,6 +524,57 @@ try {
 
 ---
 
+### result.expectErr(message)
+
+**Signature:**
+
+```typescript
+result.expectErr(message: string): E
+```
+
+Extracts the error value from an `Err` result. If the result is `Ok`, it throws a custom error with the provided message.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const error = Err(new Error("Original error"));
+console.log(error.expectErr("Expected an error").message); // "Original error"
+
+try {
+  Ok(42).expectErr("Expected error result");
+} catch (e) {
+  console.error((e as Error).message); // "Expected error result"
+}
+```
+
+---
+
+### result.and(result)
+
+**Signature:**
+
+```typescript
+result.and<U>(result: Result<U, E>): Result<U, E>
+```
+
+Returns the provided `Result` if the current result is `Ok`, otherwise preserves the current error.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const okResult = Ok(1).and(Ok("done"));
+console.log(okResult.ok); // "done"
+
+const errorResult = Err<string>(new Error("Failed")).and(Ok("done"));
+console.log(errorResult.error.message); // "Failed"
+```
+
+---
+
 ### result.map(fn)
 
 **Signature:**
@@ -546,6 +597,58 @@ const failedResult = Ok(5)
   .map(x => JSON.parse(x)); // JSON.parse would throw
 console.log(failedResult.isError()); // true
 console.log(failedResult.error?.message); // "Unexpected token..."
+```
+
+---
+
+### result.inspect(fn)
+
+**Signature:**
+
+```typescript
+result.inspect(fn: (value: T) => void): Result<T, E>
+```
+
+Runs a side-effect function on the success value when the result is `Ok`. The original result is returned unchanged.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+Ok(42)
+  .inspect(value => console.log("value:", value))
+  .map(value => value + 1);
+
+Err<number>(new Error("Failed")).inspect(value => {
+  console.log(value); // never runs
+});
+```
+
+---
+
+### result.inspectErr(fn)
+
+**Signature:**
+
+```typescript
+result.inspectErr(fn: (error: E) => void): Result<T, E>
+```
+
+Runs a side-effect function on the error value when the result is `Err`. The original result is returned unchanged.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+Err(new Error("Failed")).inspectErr(error => {
+  console.error(error.message); // "Failed"
+});
+
+Ok(42).inspectErr(error => {
+  console.error(error.message); // never runs
+});
 ```
 
 ---
@@ -575,8 +678,7 @@ const failedResult = Ok(5)
 console.log(failedResult.isError()); // true
 
 // andThen preserves existing errors
-const errorResult = Err(new Error("Initial error"))
-  .andThen(x => Ok(x * 2)); // This function is never called
+const errorResult = Err(new Error("Initial error")).andThen(x => Ok(x * 2)); // This function is never called
 console.log(errorResult.error.message); // "Initial error"
 ```
 
@@ -587,7 +689,10 @@ console.log(errorResult.error.message); // "Initial error"
 **Signature:**
 
 ```typescript
-result.match<U>(matchers: { okFn: (value: T) => U; errFn: (error?: E) => U }): U;
+result.match<U>(matchers: {
+  okFn: (value: T) => U;
+  errFn: ((error: E) => U) | (() => U);
+}): U
 ```
 
 Pattern matches on the Result state, transforming both `Ok` and `Err` cases into a common type. Both functions must return the same type `U`.
@@ -622,6 +727,116 @@ console.log(display); // 100
 
 ---
 
+### result.mapOr(defaultValue, fn)
+
+**Signature:**
+
+```typescript
+result.mapOr<U>(defaultValue: U, fn: (value: T) => U): U
+```
+
+Transforms the `Ok` value into a plain value, or returns the provided default when the result is `Err`.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+console.log(Ok(5).mapOr(0, value => value * 2)); // 10
+console.log(Err<number>(new Error("Failed")).mapOr(0, value => value * 2)); // 0
+```
+
+---
+
+### result.mapOrElse(defaultFn, fn)
+
+**Signature:**
+
+```typescript
+result.mapOrElse<U>(defaultFn: (error: E) => U, fn: (value: T) => U): U
+```
+
+Transforms either branch of the result into a plain value.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const okValue = Ok(5).mapOrElse(
+  error => error.message.length,
+  value => value * 2
+);
+console.log(okValue); // 10
+
+const errorValue = Err<number>(new Error("Failed")).mapOrElse(
+  error => error.message.length,
+  value => value * 2
+);
+console.log(errorValue); // 6
+```
+
+---
+
+### result.mapErr(fn)
+
+**Signature:**
+
+```typescript
+result.mapErr<U extends Error>(fn: (error: E) => U): Result<T, U>
+```
+
+Transforms the error value of a `Result`, preserving the success value when the result is `Ok`.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+class AppError extends Error {
+  constructor(
+    message: string,
+    public readonly code: number
+  ) {
+    super(message);
+  }
+}
+
+const mappedError = Err(new Error("boom")).mapErr(
+  error => new AppError(error.message, 500)
+);
+console.log(mappedError.error.code); // 500
+
+const unchangedOk = Ok(42).mapErr(error => new AppError(error.message, 500));
+console.log(unchangedOk.ok); // 42
+```
+
+---
+
+### result.or(result)
+
+**Signature:**
+
+```typescript
+result.or<F extends Error>(result: Result<T, F>): Result<T, F>
+```
+
+Returns the current result if it is `Ok`, otherwise returns the provided fallback `Result`.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const okResult = Ok(42).or(Ok(0));
+console.log(okResult.ok); // 42
+
+const fallback = Err<number>(new Error("Failed")).or(Ok(0));
+console.log(fallback.ok); // 0
+```
+
+---
+
 ### result.orElse(fn)
 
 **Signature:**
@@ -648,6 +863,33 @@ const fallbackValue = errorResult.orElse(e => {
 });
 // Logs: "Recovering due to: Failed"
 console.log(fallbackValue.ok); // 0
+```
+
+---
+
+### result.unwrapErr()
+
+**Signature:**
+
+```typescript
+result.unwrapErr(): E
+```
+
+Extracts the error from an `Err` result. Throws when called on an `Ok` result.
+
+**Example:**
+
+```typescript
+import { Err, Ok } from "lib-result";
+
+const error = Err(new Error("Failed")).unwrapErr();
+console.log(error.message); // "Failed"
+
+try {
+  Ok(42).unwrapErr();
+} catch (e) {
+  console.error((e as Error).message);
+}
 ```
 
 ---
