@@ -70,21 +70,31 @@ try {
 
 ## How do I create custom errors with additional properties?
 
-Use `ErrFromObject()`:
+Define a custom `Error` subclass and pass an instance to `Err()`:
 
 ```typescript
-const err = ErrFromObject({
-  message: "User not found",
-  code: 404,
-  userId: 123,
-  timestamp: new Date().toISOString(),
-});
+class UserError extends Error {
+  constructor(
+    message: string,
+    public readonly code: number,
+    public readonly userId: number
+  ) {
+    super(message);
+    this.name = "UserError";
+  }
+}
+
+const err: Result<never, UserError> = Err(
+  new UserError("User not found", 404, 123)
+);
 
 if (err.isError()) {
   console.log(err.error.code); // 404
   console.log(err.error.userId); // 123
 }
 ```
+
+This gives you `instanceof UserError` checks and clean type narrowing. `ErrFromObject` was removed because its inline-type inference (`Error & { ... }`) was noisy in editors.
 
 ## Are the standalone functions (`isOk`, `isErr`, `unwrap`) still available?
 

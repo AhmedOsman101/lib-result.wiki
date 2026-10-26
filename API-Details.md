@@ -211,48 +211,32 @@ try {
 
 ---
 
-### ErrFromObject
+### Custom errors with extra properties
 
-**Signature:**
-
-```typescript
-ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(
-  props: CustomErrorProps<P>
-): ErrorState<CustomError<P>, T>;
-```
-
-Creates a failure `Result` in the `Error` state with a custom error object containing additional properties.
-
-**Example:**
+`ErrFromObject` was removed in v4.x. To attach typed metadata to an error, define a custom `Error` subclass and pass an instance to `Err()`:
 
 ```typescript
-import { ErrFromObject } from "lib-result";
-
-const err = ErrFromObject<number, { code: number; info: string }>({
-  message: "Custom error",
-  code: 404,
-  info: "Not Found",
-});
-console.log(err.isError()); // true
-console.log(err.error.code); // 404
-console.log(err.error.info); // "Not Found"
-console.log(err.error.message); // "Custom error"
-
-// Using cause property
-try {
-  // some operation
-} catch (originalError) {
-  const enhancedError = ErrFromObject({
-    message: "Operation failed",
-    cause: originalError,
-    timestamp: new Date().toISOString(),
-  });
-  if (enhancedError.isError()) {
-    console.error(enhancedError.error.message);
-    console.error("Original cause:", enhancedError.error.cause);
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly code: number,
+    public readonly info: string
+  ) {
+    super(message);
+    this.name = "ApiError";
   }
 }
+
+const err: Result<never, ApiError> = Err(
+  new ApiError("Custom error", 404, "Not Found")
+);
+if (err.isError()) {
+  console.log(err.error.code); // 404
+  console.log(err.error.info); // "Not Found"
+}
 ```
+
+This gives you `instanceof ApiError` checks, clean stack traces, and proper type narrowing — without the messy inline-intersection types the old helper produced.
 
 ---
 

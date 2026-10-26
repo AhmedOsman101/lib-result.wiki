@@ -9,7 +9,7 @@ Welcome to **lib-result** — a Rust-inspired `Result<T, E>` type for type-safe 
 - **Type-safe error handling** with full TypeScript support
 - **Functional API**: `isOk()`, `isError()`, `unwrap()`, `expect()`, `andThen()`, `map()`, `mapErr()`, `match()`, `orElse()`, `unwrapOrElse()`, `unwrapOr()`
 - **Sync & async support**: `wrap`, `wrapAsync`, `wrapThrowable`, `wrapAsyncThrowable`
-- **Custom error types** with `ErrFromObject`, `ErrFromText`, `ErrFromUnknown`
+- **Custom error types** with `ErrFromText`, `ErrFromUnknown`
 - **Method-based API** since v3.0.0 (no more standalone functions like `isOk(result)`)
 
 ## Quick Links

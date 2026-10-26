@@ -8,7 +8,6 @@
 - `Err<T = undefined, E extends Error = Error>(error: E)`: Creates an `ErrorState` result with an error instance.
 - `ErrFromText<T>(message: string)`: Creates an `ErrorState` result from a string message.
 - `ErrFromUnknown<T>(error: unknown)`: Creates an `ErrorState` result from an unknown value (perfect for catch blocks).
-- `ErrFromObject<P extends KeyValue = KeyValue, T = undefined>(props: CustomErrorProps<P>)`: Creates an `ErrorState` result with a custom error object containing additional properties.
 
 ### Wrappers
 

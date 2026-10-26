@@ -180,31 +180,42 @@ console.log(valueUnwrapError); // 0
 ## Real-World Example: API Client
 
 ```typescript
-import { ErrFromObject, Ok, type Result, wrapAsync } from "lib-result";
+import { Err, Ok, type Result, wrapAsync } from "lib-result";
 
 type User = { id: number; name: string; email: string };
 
-async function fetchUser(id: number): Promise<Result<User>> {
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly code: string,
+    public readonly statusCode?: number,
+    public readonly cause?: unknown
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function fetchUser(id: number): Promise<Result<User, ApiError>> {
   const response = await wrapAsync(() =>
     fetch(`https://api.example.com/users/${id}`)
   );
 
   if (response.isError()) {
-    return ErrFromObject({
-      message: "Network request failed",
-      code: "NETWORK_ERROR",
-      cause: response.error,
-    });
+    return Err(
+      new ApiError(
+        "Network request failed",
+        "NETWORK_ERROR",
+        undefined,
+        response.error
+      )
+    );
   }
 
   const res = response.ok;
 
   if (!res.ok) {
-    return ErrFromObject({
-      message: `User not found`,
-      code: "NOT_FOUND",
-      statusCode: res.status,
-    });
+    return Err(new ApiError(`User not found`, "NOT_FOUND", res.status));
   }
 
   return Ok(await res.json());
